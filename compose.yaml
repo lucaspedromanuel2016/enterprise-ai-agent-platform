@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: agent
+      POSTGRES_USER: agent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Create .env from .env.example}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agent -d agent"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://agent:${POSTGRES_PASSWORD}@db:5432/agent
+      N8N_URL: http://n8n:5678/webhook/approved-ticket
+      WORKFLOW_TOKEN: ${WORKFLOW_TOKEN:?Set a workflow token}
+      TOKEN_ALICE: ${TOKEN_ALICE:?Set a requester token}
+      TOKEN_AVERY: ${TOKEN_AVERY:?Set a requester token}
+      TOKEN_REVIEWER: ${TOKEN_REVIEWER:?Set a reviewer token}
+      TOKEN_SOUTH_REVIEWER: ${TOKEN_SOUTH_REVIEWER:?Set a reviewer token}
+    ports:
+      - "127.0.0.1:8000:8000"
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.0.3
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set an encryption key}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    ports:
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - workflows:/home/node/.n8n
+volumes:
+  database:
+  workflows:

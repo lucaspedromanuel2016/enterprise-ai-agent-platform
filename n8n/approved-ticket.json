@@ -1,0 +1,41 @@
+{
+  "name": "Execute approved service desk request",
+  "nodes": [
+    {
+      "id": "59652fb7-884f-48af-af19-21fea77c9080",
+      "name": "Approved ticket webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "51c47e99-d8bf-4c14-ac41-93e81b9830e0",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "approved-ticket",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "6b317b58-3cd4-40bb-ac71-5a29da8ddfca",
+      "name": "Create or retrieve ticket receipt",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://api:8000/internal/tickets/' + encodeURIComponent($json.body.request_id) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {"timeout": 5000}
+      }
+    }
+  ],
+  "connections": {
+    "Approved ticket webhook": {
+      "main": [[{"node": "Create or retrieve ticket receipt", "type": "main", "index": 0}]]
+    }
+  },
+  "settings": {"executionOrder": "v1"},
+  "active": false
+}
